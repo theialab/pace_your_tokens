@@ -1,0 +1,697 @@
+diff --git a/run_goatbench_evaluation.py b/run_goatbench_evaluation.py
+index 540b280..24d578b 100644
+--- a/run_goatbench_evaluation.py
++++ b/run_goatbench_evaluation.py
+@@ -21,14 +21,27 @@ import matplotlib.pyplot as plt
+ import open_clip
+ from ultralytics import SAM, YOLOWorld
+ 
+-from src.habitat import pose_habitat_to_tsdf
+-from src.geom import get_cam_intr, get_scene_bnds
++from src.habitat import pose_habitat_to_tsdf, get_quaternion
++from src.geom import get_cam_intr, get_scene_bnds, horizontal_range
+ from src.tsdf_planner import TSDFPlanner, Frontier, SnapShot
+ from src.scene_goatbench import Scene
+ from src.utils import resize_image, calc_agent_subtask_distance, get_pts_angle_goatbench
+ from src.goatbench_utils import prepare_goatbench_navigation_goals
+ from src.query_vlm_goatbench import query_vlm_for_response
+ from src.logger_goatbench import Logger
++from src.action_budget import ACTION_LIMIT, STOP_REASON, ActionBudget
++
++
++def choice_of(choice, tsdf_planner, scene):
++    """The VLM's choice as a streamed decision: a frontier's index, or a snapshot's object."""
++    if isinstance(choice, SnapShot):
++        obj_id = choice.cluster[0]
++        return {
++            "target_type": "snapshot",
++            "choice": f"{choice.image} object {obj_id} {scene.objects[obj_id]['class_name']}",
++        }
++    index = next((i for i, f in enumerate(tsdf_planner.frontiers) if f is choice), None)
++    return {"target_type": "frontier", "choice": str(index)}
+ 
+ 
+ def main(cfg, start_ratio=0.0, end_ratio=1.0, split=1):
+@@ -61,16 +74,23 @@ def main(cfg, start_ratio=0.0, end_ratio=1.0, split=1):
+     )
+     logging.info(f"Total number of scenes: {len(scene_data_list)}")
+ 
+-    all_scene_ids = os.listdir(cfg.scene_data_path + "/train") + os.listdir(
+-        cfg.scene_data_path + "/val"
+-    )
++    if cfg.get("scene_dir"):
++        all_scene_ids = [os.path.basename(os.path.normpath(cfg.scene_dir))]
++    else:
++        all_scene_ids = os.listdir(cfg.scene_data_path + "/train") + os.listdir(
++            cfg.scene_data_path + "/val"
++        )
+ 
+     # load detection and segmentation models
+-    detection_model = YOLOWorld(cfg.yolo_model_name)
+-    logging.info(f"Load YOLO model {cfg.yolo_model_name} successful!")
++    if cfg.get("perception", "detector") == "semantic":
++        detection_model = sam_predictor = None
++        logging.info("Perception reads the semantic sensor; YOLO and SAM are not loaded")
++    else:
++        detection_model = YOLOWorld(cfg.yolo_model_name)
++        logging.info(f"Load YOLO model {cfg.yolo_model_name} successful!")
+ 
+-    sam_predictor = SAM(cfg.sam_model_name)  # UltraLytics SAM
+-    logging.info(f"Load SAM model {cfg.sam_model_name} successful!")
++        sam_predictor = SAM(cfg.sam_model_name)  # UltraLytics SAM
++        logging.info(f"Load SAM model {cfg.sam_model_name} successful!")
+ 
+     clip_model, _, clip_preprocess = open_clip.create_model_and_transforms(
+         "ViT-B-32", "laion2b_s34b_b79k"  # "ViT-H-14", "laion2b_s32b_b79k"
+@@ -164,6 +184,25 @@ def main(cfg, start_ratio=0.0, end_ratio=1.0, split=1):
+ 
+             logging.info(f"\n\nScene {scene_id} initialization successful!")
+ 
++            # Each pose is streamed as one line once its decision is made, and each subtask's
++            # end as a line naming the subtask and its stop reason.
++            curr_key = str(scene_id) + "_" + str(episode_id)
++            stream = open(
++                os.path.join(str(cfg.output_dir), f"trajectory_{curr_key}.jsonl"), "w"
++            )
++            emitted = [0]
++            trajectory = []
++            subtask_results = []
++            # A task stops before the move PacedNav's replay would drop past its
++            # action limit, counted from the trajectory as the replay counts it.
++            budget = ActionBudget(scene.pathfinder)
++
++            def emit():
++                for step in trajectory[emitted[0]:]:
++                    stream.write(json.dumps(step) + "\n")
++                emitted[0] = len(trajectory)
++                stream.flush()
++
+             # run questions in the scene
+             global_step = -1
+             for subtask_idx, (goal_type, subtask_goal) in enumerate(
+@@ -198,6 +237,14 @@ def main(cfg, start_ratio=0.0, end_ratio=1.0, split=1):
+                 tsdf_planner.max_point = None
+                 tsdf_planner.target_point = None
+                 max_point_choice = None
++                # A subtask opens on a pose of its own, where the last one stopped.
++                trajectory.append({
++                    "position": np.asarray(pts).tolist(),
++                    "rotation": get_quaternion(angle, 0),
++                    "views": [],
++                    "subtask": subtask_idx,
++                })
++                stop_reason = "step budget"
+ 
+                 if cfg.clear_up_memory_every_subtask and subtask_idx > 0:
+                     scene.clear_up_detections()
+@@ -233,17 +280,38 @@ def main(cfg, start_ratio=0.0, end_ratio=1.0, split=1):
+                     # Let the main viewing angle be the last one to avoid potential overwriting problems
+                     main_angle = all_angles.pop(total_views // 2)
+                     all_angles.append(main_angle)
++                    # down_view_tilt_deg sweeps the headings tilted down, last heading first, before
++                    # the level sweep, so a camera whose view misses the floor at the feet sees it.
++                    down = cfg.get("down_view_tilt_deg", 0.0) * np.pi / 180
++                    views = [(ang, -down) for ang in reversed(all_angles)] if down else []
++                    views += [(ang, 0.0) for ang in all_angles]
++                    trajectory[-1]["views"] = [get_quaternion(ang, 0) for ang, _tilt in views]
++                    if down:
++                        trajectory[-1]["view_pitches_deg"] = [
++                            float(np.degrees(tilt)) for _ang, tilt in views
++                        ]
+ 
+                     rgb_egocentric_views = []
+                     all_added_obj_ids = (
+                         []
+                     )  # Record all the objects that are newly added in this step
+-                    for view_idx, ang in enumerate(all_angles):
++                    for view_idx, (ang, tilt) in enumerate(views):
+                         # For each view
+-                        obs, cam_pose = scene.get_observation(pts, angle=ang)
++                        if tilt:
++                            obs, cam_pose = scene.get_observation(
++                                pts, rotation=get_quaternion(ang, tilt)
++                            )
++                        else:
++                            obs, cam_pose = scene.get_observation(pts, angle=ang)
+                         rgb = obs["color_sensor"]
+                         depth = obs["depth_sensor"]
+                         semantic_obs = obs["semantic_sensor"]
++                        if cfg.get("view_radius_m") is not None:
++                            far = horizontal_range(depth, cam_intr, cam_pose) > cfg.view_radius_m
++                            depth = np.where(far, 0.0, depth).astype(depth.dtype)
++                            semantic_obs = np.where(
++                                far, np.iinfo(semantic_obs.dtype).max, semantic_obs
++                            )
+ 
+                         # collect all view features
+                         obs_file_name = f"{global_step}-view_{view_idx}.png"
+@@ -258,15 +326,16 @@ def main(cfg, start_ratio=0.0, end_ratio=1.0, split=1):
+                                     pts=pts,
+                                     pts_voxel=tsdf_planner.habitat2voxel(pts),
+                                     img_path=obs_file_name,
+-                                    frame_idx=cnt_step * total_views + view_idx,
++                                    frame_idx=cnt_step * len(views) + view_idx,
+                                     semantic_obs=semantic_obs,
+                                     gt_target_obj_ids=subtask_metadata["goal_obj_ids"],
+                                 )
+                             )
+                             scene.all_observations[obs_file_name] = rgb
+-                            rgb_egocentric_views.append(
+-                                resize_image(rgb, cfg.prompt_h, cfg.prompt_w)
+-                            )
++                            if not tilt:
++                                rgb_egocentric_views.append(
++                                    resize_image(rgb, cfg.prompt_h, cfg.prompt_w)
++                                )
+                             if cfg.save_visualization:
+                                 plt.imsave(
+                                     os.path.join(eps_snapshot_dir, obs_file_name),
+@@ -286,7 +355,7 @@ def main(cfg, start_ratio=0.0, end_ratio=1.0, split=1):
+ 
+                         # Clean up or merge redundant objects periodically
+                         scene.periodic_cleanup_objects(
+-                            frame_idx=cnt_step * total_views + view_idx,
++                            frame_idx=cnt_step * len(views) + view_idx,
+                             pts=pts,
+                             goal_obj_ids_mapping=goal_obj_ids_mapping,
+                         )
+@@ -294,7 +363,9 @@ def main(cfg, start_ratio=0.0, end_ratio=1.0, split=1):
+                         # Update depth map, occupancy map
+                         tsdf_planner.integrate(
+                             color_im=rgb,
+-                            depth_im=depth,
++                            # The TSDF reads voxels within 3 m, inside the view radius, so the
++                            # uncut depth carves the same free space a capped sensor would.
++                            depth_im=obs["depth_sensor"],
+                             cam_intr=cam_intr,
+                             cam_pose=pose_habitat_to_tsdf(cam_pose),
+                             obs_weight=1.0,
+@@ -374,6 +445,7 @@ def main(cfg, start_ratio=0.0, end_ratio=1.0, split=1):
+                             logging.info(
+                                 f"Subtask id {subtask_id} invalid: query_vlm_for_response failed!"
+                             )
++                            stop_reason = "query_vlm_for_response failed"
+                             break
+ 
+                         max_point_choice, n_filtered_snapshots = vlm_response
+@@ -390,7 +462,18 @@ def main(cfg, start_ratio=0.0, end_ratio=1.0, split=1):
+                             logging.info(
+                                 f"Subtask id {subtask_id} invalid: set_next_navigation_point failed!"
+                             )
++                            stop_reason = "set_next_navigation_point failed"
+                             break
++                        trajectory[-1]["decision"] = choice_of(max_point_choice, tsdf_planner, scene)
++                    else:
++                        # A step without a query keeps navigating to the target chosen before it.
++                        trajectory[-1]["decision"] = None
++                    emit()
++
++                    if budget.spent(trajectory, subtask_idx):
++                        logging.info(f"Subtask id {subtask_id}: {ACTION_LIMIT} robot actions spent")
++                        stop_reason = STOP_REASON
++                        break
+ 
+                     # (5) Agent navigate to the target point for one step
+                     return_values = tsdf_planner.agent_step(
+@@ -407,10 +490,17 @@ def main(cfg, start_ratio=0.0, end_ratio=1.0, split=1):
+                         logging.info(
+                             f"Subtask id {subtask_id} invalid: agent_step failed!"
+                         )
++                        stop_reason = "agent_step failed"
+                         break
+ 
+                     # update agent's position and rotation
+                     pts, angle, pts_voxel, fig, _, target_arrived = return_values
++                    trajectory.append({
++                        "position": np.asarray(pts).tolist(),
++                        "rotation": get_quaternion(angle, 0),
++                        "views": [],
++                        "subtask": subtask_idx,
++                    })
+                     logger.log_step(pts_voxel=pts_voxel)
+                     logging.info(
+                         f"Current position: {pts}, {logger.subtask_explore_dist:.3f}"
+@@ -456,6 +546,7 @@ def main(cfg, start_ratio=0.0, end_ratio=1.0, split=1):
+                         )
+ 
+                         task_success = True
++                        stop_reason = "snapshot reached"
+                         break
+ 
+                 # get some statistics
+@@ -489,6 +580,20 @@ def main(cfg, start_ratio=0.0, end_ratio=1.0, split=1):
+                         f"Fail: agent failed to reach the target viewpoint at distance {agent_subtask_distance}!"
+                     )
+ 
++                # Every pose the subtask stood at, then the line closing it.
++                emit()
++                subtask_results.append({
++                    "subtask": subtask_idx,
++                    "stop_reason": stop_reason,
++                    "goal_distance_m": float(agent_subtask_distance),
++                    "success": bool(success_by_distance),
++                    "success_by_snapshot": bool(success_by_snapshot),
++                    "explore_dist_m": float(logger.subtask_explore_dist),
++                    "gt_dist_m": float(subtask_metadata["gt_subtask_explore_dist"]),
++                })
++                stream.write(json.dumps(subtask_results[-1]) + "\n")
++                stream.flush()
++
+                 logger.log_subtask_result(
+                     success_by_snapshot=success_by_snapshot,
+                     success_by_distance=success_by_distance,
+@@ -512,6 +617,17 @@ def main(cfg, start_ratio=0.0, end_ratio=1.0, split=1):
+                         f"rm -r {os.path.join(str(cfg.output_dir), f'{subtask_id}')}"
+                     )
+ 
++            stream.close()
++            with open(os.path.join(str(cfg.output_dir), f"trajectory_{curr_key}.json"), "w") as f:
++                json.dump({
++                    "scene_id": scene_id,
++                    "scene_file": scene_data_file,
++                    "episode_index": episode_idx,
++                    "perception": cfg.get("perception", "detector"),
++                    "subtasks": subtask_results,
++                    "steps": trajectory,
++                }, f, indent=1)
++
+             # save the results at the end of each episode
+             logger.save_results()
+ 
+@@ -533,8 +649,11 @@ if __name__ == "__main__":
+     parser.add_argument("--start_ratio", help="start ratio", default=0.0, type=float)
+     parser.add_argument("--end_ratio", help="end ratio", default=1.0, type=float)
+     parser.add_argument("--split", help="which episode", default=1, type=int)
++    parser.add_argument("-o", "--override", help="cfg file merged over --cfg_file", default="", type=str)
+     args = parser.parse_args()
+     cfg = OmegaConf.load(args.cfg_file)
++    if args.override:
++        cfg = OmegaConf.merge(cfg, OmegaConf.load(args.override))
+     OmegaConf.resolve(cfg)
+ 
+     # Set up logging
+diff --git a/src/action_budget.py b/src/action_budget.py
+new file mode 100644
+index 0000000..b637733
+--- /dev/null
++++ b/src/action_budget.py
+@@ -0,0 +1,147 @@
++"""Count a task's robot actions as PacedNav's replay of the trajectory counts them.
++
++The replay walks each trajectory line's position along the navmesh's shortest route from the
++last one, turns onto each leg of that route, turns between the line's view headings, or onto
++the line's rotation where it has none, and tilts down and back for its pitched views. Forward
++metres over 0.25 m, yaw over 30 degrees and pitch travel over 30 degrees, each running total
++rounded up to whole actions, are the episode's actions; a task's are the total less the total
++its first line opened on. The replay plays a line only while its task has actions left, so a
++runner stops a task before the move whose line the replay would drop.
++"""
++
++import math
++
++import habitat_sim
++import numpy as np
++
++FORWARD_STEP_M = 0.25
++TURN_ANGLE_DEG = 30.0
++TILT_ANGLE_DEG = 30.0
++ACTION_LIMIT = 500
++STOP_REASON = "action limit"
++
++
++def heading_of(rotation):
++    """The XZ heading a habitat quaternion ``[x, y, z, w]`` faces; None where unset."""
++    if rotation is None or len(rotation) != 4:
++        return None
++    x, y, z, w = (float(c) for c in rotation)
++    return math.atan2(-2.0 * (x * z + y * w), -(1.0 - 2.0 * (x * x + y * y)))
++
++
++def coeffs_of(heading):
++    """A heading as the habitat quaternion ``[x, y, z, w]``, the inverse of `heading_of`."""
++    half = (heading - math.pi) / 2.0
++    return [0.0, math.sin(half), 0.0, math.cos(half)]
++
++
++def yaw_between(before, after):
++    """Degrees of yaw between two rotations, the short way round; 0 where either is unset."""
++    first, second = heading_of(before), heading_of(after)
++    if first is None or second is None:
++        return 0.0
++    return abs(math.degrees((second - first + math.pi) % (2.0 * math.pi) - math.pi))
++
++
++def _rotation(value):
++    """A trajectory line's rotation as ``[x, y, z, w]``, from a list or a quaternion."""
++    if value is None:
++        return None
++    if hasattr(value, "x"):
++        return [float(value.x), float(value.y), float(value.z), float(value.w)]
++    return [float(c) for c in value]
++
++
++class ActionBudget:
++    """The running action totals of one episode's trajectory, read line by line."""
++
++    def __init__(self, pathfinder, limit=ACTION_LIMIT):
++        self.pathfinder = pathfinder
++        self.limit = limit
++        self.read = 0
++        self.metres = self.turned = self.pitched = 0.0
++        self.position = None
++        self.rotation = None
++        self.opened = {}
++
++    def taken(self):
++        """The episode's actions so far, the replay's `objectnav.actions_taken`."""
++        return sum(
++            math.ceil(round(amount / size, 6))
++            for amount, size in (
++                (self.metres, FORWARD_STEP_M),
++                (self.turned, TURN_ANGLE_DEG),
++                (self.pitched, TILT_ANGLE_DEG),
++            )
++        )
++
++    def _route(self, start, end):
++        path = habitat_sim.ShortestPath()
++        path.requested_start = np.asarray(start, dtype=np.float32)
++        path.requested_end = np.asarray(end, dtype=np.float32)
++        if self.pathfinder.find_path(path):
++            corners = [list(map(float, point)) for point in path.points[1:-1]]
++            return float(path.geodesic_distance), [*corners, list(end)]
++        return math.dist(start[:3], end[:3]), [list(end)]
++
++    def _walk_turns(self, points):
++        heading = heading_of(self.rotation)
++        turned = 0.0
++        for before, after in zip(points, points[1:]):
++            across, along = after[0] - before[0], after[2] - before[2]
++            if math.hypot(across, along) < 0.01:
++                continue
++            leg = math.atan2(across, along)
++            if heading is not None:
++                turned += abs(math.degrees((leg - heading + math.pi) % (2.0 * math.pi) - math.pi))
++            heading = leg
++        if heading is not None:
++            self.rotation = coeffs_of(heading)
++        return turned
++
++    def _line(self, line):
++        position = [float(value) for value in line["position"]]
++        if "subtask" in line and line["subtask"] not in self.opened:
++            self.opened[line["subtask"]] = self.taken()
++        if self.position is None:
++            self.position = position
++            self.rotation = _rotation(line.get("rotation"))
++        start = self.position
++        moved, points = self._route(start, position)
++        self.position = position
++        if moved > 0.0:
++            self.turned += self._walk_turns([start, *points])
++            self.metres += moved
++        views = line.get("views") or []
++        pitches = line.get("view_pitches_deg") or [0.0] * len(views)
++        self.pitched += sum(
++            abs(after - before) for before, after in zip([0.0, *pitches], [*pitches, 0.0])
++        )
++        for view in views:
++            view = _rotation(view)
++            self.turned += yaw_between(self.rotation, view)
++            self.rotation = view
++        if not views and line.get("rotation") is not None:
++            rotation = _rotation(line["rotation"])
++            self.turned += yaw_between(self.rotation, rotation)
++            self.rotation = rotation
++
++    def in_task(self, trajectory, subtask):
++        """Task ``subtask``'s actions over every line of ``trajectory`` so far, each pose line
++        read once it is complete: the last line is read again on each call, so its views
++        count as they land."""
++        while self.read < len(trajectory) - 1:
++            line = trajectory[self.read]
++            if "position" in line:
++                self._line(line)
++            self.read += 1
++        saved = (self.metres, self.turned, self.pitched, self.position, self.rotation, dict(self.opened))
++        if trajectory and "position" in trajectory[-1]:
++            self._line(trajectory[-1])
++        taken = self.taken() - self.opened.get(subtask, self.taken())
++        self.metres, self.turned, self.pitched, self.position, self.rotation, self.opened = saved
++        return taken
++
++    def spent(self, trajectory, subtask):
++        """Whether task ``subtask`` has used its actions: its next move would not replay."""
++        return self.in_task(trajectory, subtask) >= self.limit
+diff --git a/src/conceptgraph/utils/general_utils.py b/src/conceptgraph/utils/general_utils.py
+index daf4ea2..947db34 100644
+--- a/src/conceptgraph/utils/general_utils.py
++++ b/src/conceptgraph/utils/general_utils.py
+@@ -449,7 +449,10 @@ def filter_detections(
+                 if (keep_larger and curr_area > other_area) or (
+                     not keep_larger and curr_area < other_area
+                 ):
+-                    filtered_detections.remove(other)
++                    # Remove by identity: == on tuples of arrays is ambiguous.
++                    del filtered_detections[
++                        next(i for i, kept in enumerate(filtered_detections) if kept is other)
++                    ]
+                 else:
+                     keep = False
+                     break
+diff --git a/src/const.py b/src/const.py
+index a3c6efa..36c8a81 100644
+--- a/src/const.py
++++ b/src/const.py
+@@ -1,6 +1,9 @@
++import os
++
+ # about habitat scene
+ INVALID_SCENE_ID = []
+ 
+-# about chatgpt api
+-END_POINT = ""
+-OPENAI_KEY = ""
++# The OpenAI-compatible endpoint, key and model every chat call goes to.
++END_POINT = os.environ.get("MEM3D_BASE_URL", "")
++OPENAI_KEY = os.environ.get("MEM3D_API_KEY", "")
++MODEL = os.environ.get("MEM3D_MODEL", "gpt-4o")
+diff --git a/src/eval_utils_gpt_aeqa.py b/src/eval_utils_gpt_aeqa.py
+index f31dea1..462d34a 100644
+--- a/src/eval_utils_gpt_aeqa.py
++++ b/src/eval_utils_gpt_aeqa.py
+@@ -45,7 +45,7 @@ def call_openai_api(sys_prompt, contents) -> Optional[str]:
+     while retry_count < max_tries:
+         try:
+             completion = client.chat.completions.create(
+-                model="gpt-4o",  # model = "deployment_name"
++                model=MODEL,
+                 messages=message_text,
+                 temperature=0.7,
+                 max_tokens=4096,
+diff --git a/src/eval_utils_gpt_goatbench.py b/src/eval_utils_gpt_goatbench.py
+index 8df204d..aae1f23 100644
+--- a/src/eval_utils_gpt_goatbench.py
++++ b/src/eval_utils_gpt_goatbench.py
+@@ -45,7 +45,7 @@ def call_openai_api(sys_prompt, contents) -> Optional[str]:
+     while retry_count < max_tries:
+         try:
+             completion = client.chat.completions.create(
+-                model="gpt-4o",  # model = "deployment_name"
++                model=MODEL,
+                 messages=message_text,
+                 temperature=0.7,
+                 max_tokens=4096,
+diff --git a/src/geom.py b/src/geom.py
+index 4ba0feb..d2cedf0 100644
+--- a/src/geom.py
++++ b/src/geom.py
+@@ -50,6 +50,21 @@ def get_cam_intr(hfov, img_height, img_width):
+     return np.array([[fx, 0, cx], [0, fy, cy], [0, 0, 1]])
+ 
+ 
++def horizontal_range(depth, cam_intr, cam_pose):
++    """Horizontal metres from the camera to each pixel's depth return; 0 where none."""
++    rows, cols = np.mgrid[0 : depth.shape[0], 0 : depth.shape[1]]
++    rays = np.stack(
++        [
++            (cols - cam_intr[0, 2]) / cam_intr[0, 0],
++            -(rows - cam_intr[1, 2]) / cam_intr[1, 1],
++            -np.ones(depth.shape),
++        ],
++        axis=-1,
++    )
++    world = rays @ cam_pose[:3, :3].T
++    return np.hypot(world[..., 0], world[..., 2]) * depth
++
++
+ def points_in_circle(center_x, center_y, radius, grid_shape):
+     x, y = np.meshgrid(
+         np.arange(grid_shape[0]), np.arange(grid_shape[1]), indexing="ij"
+diff --git a/src/habitat.py b/src/habitat.py
+index ed6333a..2ba5c80 100644
+--- a/src/habitat.py
++++ b/src/habitat.py
+@@ -48,6 +48,7 @@ def make_semantic_cfg(settings):
+     sim_cfg = habitat_sim.SimulatorConfiguration()
+     sim_cfg.scene_id = settings["scene"]
+     sim_cfg.scene_dataset_config_file = settings["scene_dataset_config_file"]
++    sim_cfg.gpu_device_id = -1
+     sim_cfg.load_semantic_mesh = True
+ 
+     # agent
+@@ -92,6 +93,7 @@ def make_simple_cfg(settings):
+     sim_cfg = habitat_sim.SimulatorConfiguration()
+     sim_cfg.scene_id = settings["scene"]
+     sim_cfg.scene_dataset_config_file = settings["scene_dataset_config_file"]
++    sim_cfg.gpu_device_id = -1
+ 
+     # agent
+     agent_cfg = habitat_sim.agent.AgentConfiguration()
+diff --git a/src/logger_goatbench.py b/src/logger_goatbench.py
+index fb3a7b0..e690f25 100644
+--- a/src/logger_goatbench.py
++++ b/src/logger_goatbench.py
+@@ -466,7 +466,8 @@ class Logger:
+         tsdf_planner: TSDFPlanner,
+     ):
+         # determine the navigation goals
+-        goal_category = subtask_goal[0]["object_category"]
++        # PacedNav names an ObjectNav category as every method reads it
++        goal_category = subtask_goal[0].get("object_name", subtask_goal[0]["object_category"])
+         goal_obj_ids = [x["object_id"] for x in subtask_goal]
+         goal_obj_ids = [int(x.split("_")[-1]) for x in goal_obj_ids]
+         if goal_type != "object":
+diff --git a/src/scene_goatbench.py b/src/scene_goatbench.py
+index a78bdf0..b00a2f2 100644
+--- a/src/scene_goatbench.py
++++ b/src/scene_goatbench.py
+@@ -74,14 +74,17 @@ class Scene:
+         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+ 
+         # about the loading the scene
+-        if int(scene_id.split("-")[0]) < 800:
++        if cfg.get("scene_dir"):
++            split_path = os.path.dirname(os.path.normpath(cfg.scene_dir))
++        elif int(scene_id.split("-")[0]) < 800:
+             split_path = os.path.join(cfg.scene_data_path, "train")
+         else:
+             split_path = os.path.join(cfg.scene_data_path, "val")
+         scene_mesh_path = os.path.join(
+             split_path, scene_id, scene_id.split("-")[1] + ".basis.glb"
+         )
+-        navmesh_path = os.path.join(
++        # navmesh_path names a navmesh baked for another body, as PacedNav's.
++        navmesh_path = cfg.get("navmesh_path") or os.path.join(
+             split_path, scene_id, scene_id.split("-")[1] + ".basis.navmesh"
+         )
+         semantic_texture_path = os.path.join(
+@@ -154,7 +157,19 @@ class Scene:
+ 
+         # setup detection and segmentation models
+         self.detection_model = detection_model
+-        self.detection_model.set_classes(self.obj_classes.get_classes_arr())
++        if detection_model is not None:
++            self.detection_model.set_classes(self.obj_classes.get_classes_arr())
++        # perception "semantic" reads instance masks and categories from the semantic sensor.
++        self.perception = cfg.get("perception", "detector")
++        class_index = {
++            name: index for index, name in enumerate(self.obj_classes.get_classes_arr())
++        }
++        self.semantic_class_ids = {
++            int(obj.semantic_id): class_index[obj.category.name()]
++            for obj in self.simulator.semantic_scene.objects
++            if obj is not None and obj.category is not None
++            and obj.category.name() in class_index
++        }
+ 
+         self.sam_predictor = sam_predictor
+ 
+@@ -298,6 +313,50 @@ class Scene:
+             prev_start_positions,
+         )
+ 
++    def semantic_detections(self, semantic_obs):
++        """Instance masks, boxes and classes from the semantic sensor, confidence 1."""
++        boxes, class_ids, masks = [], [], []
++        for instance_id in np.unique(semantic_obs):
++            class_id = self.semantic_class_ids.get(int(instance_id))
++            if class_id is None:
++                continue
++            mask = semantic_obs == instance_id
++            rows, cols = np.nonzero(mask)
++            boxes.append([cols.min(), rows.min(), cols.max() + 1, rows.max() + 1])
++            class_ids.append(class_id)
++            masks.append(mask)
++        if not boxes:
++            return (
++                np.empty((0, 4), dtype=np.float32), np.empty(0, dtype=np.float32),
++                np.empty(0, dtype=int), np.empty((0, *semantic_obs.shape), dtype=bool),
++            )
++        return (
++            np.asarray(boxes, dtype=np.float32), np.ones(len(boxes), dtype=np.float32),
++            np.asarray(class_ids, dtype=int), np.stack(masks),
++        )
++
++    def detector_detections(self, image_rgb):
++        """Boxes from YOLO-World and masks from SAM."""
++        results = self.detection_model.predict(image_rgb, conf=0.1, verbose=False)
++        confidences = results[0].boxes.conf.cpu().numpy()
++        detection_class_ids = results[0].boxes.cls.cpu().numpy().astype(int)
++        xyxy_tensor = results[0].boxes.xyxy
++        xyxy_np = xyxy_tensor.cpu().numpy()
++
++        # if there are detections,
++        # Get Masks Using SAM or MobileSAM
++        # UltraLytics SAM
++        if xyxy_tensor.numel() != 0:
++            sam_out = self.sam_predictor.predict(
++                image_rgb, bboxes=xyxy_tensor, verbose=False
++            )
++            masks_tensor = sam_out[0].masks.data
++
++            masks_np = masks_tensor.cpu().numpy()
++        else:
++            masks_np = np.empty((0, *image_rgb.shape[:2]), dtype=np.float64)
++        return xyxy_np, confidences, detection_class_ids, masks_np
++
+     def update_scene_graph(
+         self,
+         image_rgb: np.ndarray,
+@@ -320,28 +379,18 @@ class Scene:
+         obj_classes = self.obj_classes
+ 
+         # Detect objects
+-        results = self.detection_model.predict(image_rgb, conf=0.1, verbose=False)
+-        confidences = results[0].boxes.conf.cpu().numpy()
+-        detection_class_ids = results[0].boxes.cls.cpu().numpy().astype(int)
++        if self.perception == "semantic":
++            xyxy_np, confidences, detection_class_ids, masks_np = (
++                self.semantic_detections(semantic_obs)
++            )
++        else:
++            xyxy_np, confidences, detection_class_ids, masks_np = (
++                self.detector_detections(image_rgb)
++            )
+         detection_class_labels = [
+             f"{obj_classes.get_classes_arr()[class_id]} {class_idx}"
+             for class_idx, class_id in enumerate(detection_class_ids)
+         ]
+-        xyxy_tensor = results[0].boxes.xyxy
+-        xyxy_np = xyxy_tensor.cpu().numpy()
+-
+-        # if there are detections,
+-        # Get Masks Using SAM or MobileSAM
+-        # UltraLytics SAM
+-        if xyxy_tensor.numel() != 0:
+-            sam_out = self.sam_predictor.predict(
+-                image_rgb, bboxes=xyxy_tensor, verbose=False
+-            )
+-            masks_tensor = sam_out[0].masks.data
+-
+-            masks_np = masks_tensor.cpu().numpy()
+-        else:
+-            masks_np = np.empty((0, *image_rgb.shape[:2]), dtype=np.float64)
+ 
+         # Create a detections object that we will save later
+         curr_det = sv.Detections(

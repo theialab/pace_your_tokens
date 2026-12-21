@@ -1,0 +1,442 @@
+{
+ "speed": 32.0,
+ "tasks": 9,
+ "agents": {
+  "1": {
+   "tasks": [
+    {
+     "t": 0.0,
+     "k": 1,
+     "n": 9,
+     "goal": "refrigerator",
+     "how": "description",
+     "desc": "refrigerator located to the right of the cabinet and above the drawer. it is a stainless steel refrigerator.",
+     "found": 0
+    },
+    {
+     "t": 8.943,
+     "k": 2,
+     "n": 9,
+     "goal": "refrigerator",
+     "how": "image",
+     "desc": null,
+     "found": 1
+    },
+    {
+     "t": 9.905,
+     "k": 3,
+     "n": 9,
+     "goal": "refrigerator",
+     "how": "description",
+     "desc": "refrigerator located to the right of the cabinet and above the drawer. it is a stainless steel refrigerator.",
+     "found": 2
+    },
+    {
+     "t": 10.855,
+     "k": 4,
+     "n": 9,
+     "goal": "picture",
+     "how": "image",
+     "desc": null,
+     "found": 3
+    },
+    {
+     "t": 31.935,
+     "k": 5,
+     "n": 9,
+     "goal": "rug",
+     "how": "image",
+     "desc": null,
+     "found": 3
+    },
+    {
+     "t": 33.867,
+     "k": 6,
+     "n": 9,
+     "goal": "picture",
+     "how": "image",
+     "desc": null,
+     "found": 4
+    },
+    {
+     "t": 48.857,
+     "k": 7,
+     "n": 9,
+     "goal": "rug",
+     "how": "image",
+     "desc": null,
+     "found": 5
+    },
+    {
+     "t": 50.872,
+     "k": 8,
+     "n": 9,
+     "goal": "picture",
+     "how": "description",
+     "desc": "the area where you can find the picture. the picture is located near a table. it depicts a snowy landscape.",
+     "found": 6
+    },
+    {
+     "t": 53.818,
+     "k": 9,
+     "n": 9,
+     "goal": "rug",
+     "how": "category",
+     "desc": null,
+     "found": 7
+    }
+   ],
+   "done": 57.959,
+   "found_total": 8
+  },
+  "2": {
+   "tasks": [
+    {
+     "t": 0.0,
+     "k": 1,
+     "n": 9,
+     "goal": "refrigerator",
+     "how": "description",
+     "desc": "refrigerator located to the right of the cabinet and above the drawer. it is a stainless steel refrigerator.",
+     "found": 0
+    },
+    {
+     "t": 7.263,
+     "k": 2,
+     "n": 9,
+     "goal": "refrigerator",
+     "how": "image",
+     "desc": null,
+     "found": 1
+    },
+    {
+     "t": 9.53,
+     "k": 3,
+     "n": 9,
+     "goal": "refrigerator",
+     "how": "description",
+     "desc": "refrigerator located to the right of the cabinet and above the drawer. it is a stainless steel refrigerator.",
+     "found": 2
+    },
+    {
+     "t": 10.499,
+     "k": 4,
+     "n": 9,
+     "goal": "picture",
+     "how": "image",
+     "desc": null,
+     "found": 3
+    },
+    {
+     "t": 21.83,
+     "k": 5,
+     "n": 9,
+     "goal": "rug",
+     "how": "image",
+     "desc": null,
+     "found": 4
+    },
+    {
+     "t": 76.37,
+     "k": 6,
+     "n": 9,
+     "goal": "picture",
+     "how": "image",
+     "desc": null,
+     "found": 4
+    },
+    {
+     "t": 81.539,
+     "k": 7,
+     "n": 9,
+     "goal": "rug",
+     "how": "image",
+     "desc": null,
+     "found": 5
+    },
+    {
+     "t": 83.965,
+     "k": 8,
+     "n": 9,
+     "goal": "picture",
+     "how": "description",
+     "desc": "the area where you can find the picture. the picture is located near a table. it depicts a snowy landscape.",
+     "found": 6
+    },
+    {
+     "t": 85.543,
+     "k": 9,
+     "n": 9,
+     "goal": "rug",
+     "how": "category",
+     "desc": null,
+     "found": 7
+    }
+   ],
+   "done": 87.128,
+   "found_total": 8
+  },
+  "3": {
+   "tasks": [
+    {
+     "t": 0.0,
+     "k": 1,
+     "n": 9,
+     "goal": "refrigerator",
+     "how": "description",
+     "desc": "refrigerator located to the right of the cabinet and above the drawer. it is a stainless steel refrigerator.",
+     "found": 0
+    },
+    {
+     "t": 18.571,
+     "k": 2,
+     "n": 9,
+     "goal": "refrigerator",
+     "how": "image",
+     "desc": null,
+     "found": 1
+    },
+    {
+     "t": 18.824,
+     "k": 3,
+     "n": 9,
+     "goal": "refrigerator",
+     "how": "description",
+     "desc": "refrigerator located to the right of the cabinet and above the drawer. it is a stainless steel refrigerator.",
+     "found": 2
+    },
+    {
+     "t": 19.059,
+     "k": 4,
+     "n": 9,
+     "goal": "picture",
+     "how": "image",
+     "desc": null,
+     "found": 3
+    },
+    {
+     "t": 32.704,
+     "k": 5,
+     "n": 9,
+     "goal": "rug",
+     "how": "image",
+     "desc": null,
+     "found": 4
+    },
+    {
+     "t": 50.836,
+     "k": 6,
+     "n": 9,
+     "goal": "picture",
+     "how": "image",
+     "desc": null,
+     "found": 5
+    },
+    {
+     "t": 62.489,
+     "k": 7,
+     "n": 9,
+     "goal": "rug",
+     "how": "image",
+     "desc": null,
+     "found": 6
+    },
+    {
+     "t": 64.271,
+     "k": 8,
+     "n": 9,
+     "goal": "picture",
+     "how": "description",
+     "desc": "the area where you can find the picture. the picture is located near a table. it depicts a snowy landscape.",
+     "found": 7
+    },
+    {
+     "t": 65.627,
+     "k": 9,
+     "n": 9,
+     "goal": "rug",
+     "how": "category",
+     "desc": null,
+     "found": 8
+    }
+   ],
+   "done": 68.439,
+   "found_total": 9
+  },
+  "4": {
+   "tasks": [
+    {
+     "t": 0.0,
+     "k": 1,
+     "n": 9,
+     "goal": "refrigerator",
+     "how": "description",
+     "desc": "refrigerator located to the right of the cabinet and above the drawer. it is a stainless steel refrigerator.",
+     "found": 0
+    },
+    {
+     "t": 4.275,
+     "k": 2,
+     "n": 9,
+     "goal": "refrigerator",
+     "how": "image",
+     "desc": null,
+     "found": 1
+    },
+    {
+     "t": 4.896,
+     "k": 3,
+     "n": 9,
+     "goal": "refrigerator",
+     "how": "description",
+     "desc": "refrigerator located to the right of the cabinet and above the drawer. it is a stainless steel refrigerator.",
+     "found": 2
+    },
+    {
+     "t": 5.8,
+     "k": 4,
+     "n": 9,
+     "goal": "picture",
+     "how": "image",
+     "desc": null,
+     "found": 3
+    },
+    {
+     "t": 11.026,
+     "k": 5,
+     "n": 9,
+     "goal": "rug",
+     "how": "image",
+     "desc": null,
+     "found": 4
+    },
+    {
+     "t": 14.758,
+     "k": 6,
+     "n": 9,
+     "goal": "picture",
+     "how": "image",
+     "desc": null,
+     "found": 5
+    },
+    {
+     "t": 19.418,
+     "k": 7,
+     "n": 9,
+     "goal": "rug",
+     "how": "image",
+     "desc": null,
+     "found": 6
+    },
+    {
+     "t": 21.652,
+     "k": 8,
+     "n": 9,
+     "goal": "picture",
+     "how": "description",
+     "desc": "the area where you can find the picture. the picture is located near a table. it depicts a snowy landscape.",
+     "found": 7
+    },
+    {
+     "t": 23.045,
+     "k": 9,
+     "n": 9,
+     "goal": "rug",
+     "how": "category",
+     "desc": null,
+     "found": 8
+    }
+   ],
+   "done": 24.776,
+   "found_total": 9
+  },
+  "5": {
+   "tasks": [
+    {
+     "t": 0.0,
+     "k": 1,
+     "n": 9,
+     "goal": "refrigerator",
+     "how": "description",
+     "desc": "refrigerator located to the right of the cabinet and above the drawer. it is a stainless steel refrigerator.",
+     "found": 0
+    },
+    {
+     "t": 5.09,
+     "k": 2,
+     "n": 9,
+     "goal": "refrigerator",
+     "how": "image",
+     "desc": null,
+     "found": 1
+    },
+    {
+     "t": 6.0,
+     "k": 3,
+     "n": 9,
+     "goal": "refrigerator",
+     "how": "description",
+     "desc": "refrigerator located to the right of the cabinet and above the drawer. it is a stainless steel refrigerator.",
+     "found": 2
+    },
+    {
+     "t": 6.766,
+     "k": 4,
+     "n": 9,
+     "goal": "picture",
+     "how": "image",
+     "desc": null,
+     "found": 3
+    },
+    {
+     "t": 11.876,
+     "k": 5,
+     "n": 9,
+     "goal": "rug",
+     "how": "image",
+     "desc": null,
+     "found": 4
+    },
+    {
+     "t": 17.216,
+     "k": 6,
+     "n": 9,
+     "goal": "picture",
+     "how": "image",
+     "desc": null,
+     "found": 5
+    },
+    {
+     "t": 20.878,
+     "k": 7,
+     "n": 9,
+     "goal": "rug",
+     "how": "image",
+     "desc": null,
+     "found": 6
+    },
+    {
+     "t": 22.635,
+     "k": 8,
+     "n": 9,
+     "goal": "picture",
+     "how": "description",
+     "desc": "the area where you can find the picture. the picture is located near a table. it depicts a snowy landscape.",
+     "found": 7
+    },
+    {
+     "t": 24.39,
+     "k": 9,
+     "n": 9,
+     "goal": "rug",
+     "how": "category",
+     "desc": null,
+     "found": 8
+    }
+   ],
+   "done": 25.783,
+   "found_total": 9
+  }
+ },
+ "video_end": 89.128
+}

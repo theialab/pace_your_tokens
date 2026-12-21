@@ -1,0 +1,767 @@
+@import "tailwindcss";
+
+/* The episode page's look: the supplementary page's shapes (hairline rules, square corners, no
+   shadows, text buttons, accents that each mean one thing) drawn in the dashboard's navy palette
+   and one mono face; every page overrides the colours to white (see `.shell` and `.paper`
+   below). No `prefers-color-scheme` branch.
+
+   The face is served from `public/fonts`. In the exported file:// page `/fonts/...` does not
+   resolve, the face fails to load, and the fallback stack below takes over. */
+@font-face {
+  font-family: 'Source Code Pro';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(/fonts/Source_Code_Pro_wght_400_600_normal_400.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'Source Code Pro';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(/fonts/Source_Code_Pro_wght_400_600_normal_600.woff2) format('woff2');
+}
+
+/* The serif the supplementary page sets its headings and task numbers in, and the sans of its
+   captions, for the episode index's title, the timeline and the task card. */
+@font-face {
+  font-family: 'Source Serif 4';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(/fonts/Source_Serif_4_ital_wght_0_400_0_600_0_700_1_400_normal_400.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'Source Serif 4';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(/fonts/Source_Serif_4_ital_wght_0_400_0_600_0_700_1_400_normal_600.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'Source Sans 3';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(/fonts/Source_Sans_3_ital_wght_0_400_0_600_1_400_normal_400.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'Source Sans 3';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(/fonts/Source_Sans_3_ital_wght_0_400_0_600_1_400_normal_600.woff2) format('woff2');
+}
+
+/* Three groups. The greys and blues are the surface; `step`, `free` and `declined` are what a step can
+   be; `act-*` is one colour per tool kind, which is what an action badge reads from. `static`
+   emits every token, so the plain `var(--color-...)` references below always resolve. */
+@theme static {
+  --font-serif: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+  --font-mono: 'Source Code Pro', 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
+  --font-page-sans: 'Source Sans 3', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  /* Square corners everywhere; only `rounded-full` (discs and dots) stays round. */
+  --radius-xs: 0;
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-xl: 0;
+  --radius-2xl: 0;
+  --radius-3xl: 0;
+
+  /* Four sizes, so a dashboard's chrome does not restate them as arbitrary values. `body` sets
+     the fourth at 13px. */
+  --text-micro: 11px;
+  --text-tiny: 12px;
+  --text-title: 16px;
+
+  --color-ground: #123156;
+  --color-panel: #183b61;
+  --color-raised: #1f5b91;
+  --color-border: #4f83b8;
+  --color-rule: #2a5a8a;
+  --color-ink: #f3f8ff;
+  --color-dim: #d7ecff;
+  --color-muted: #6fa8dc;
+  /* The source tool's own #4d7fb3 reads 3.1:1 here, one notch too low for text. */
+  --color-faintest: #7ea8d4;
+  /* The scrubber's track. */
+  --color-track: var(--color-rule);
+
+  --color-step: #5ec8ff;
+  --color-free: #4dff9c;
+  --color-declined: #ff6e5e;
+  --color-link: var(--color-step);
+
+  --color-act-look: #5ec8ff;
+  --color-act-identify: #c8a8ff;
+  --color-act-move: #ffb84d;
+  --color-act-guess: #4dff9c;
+  --color-act-conclude: #c8a828;
+  --color-act-declined: #7a8390;
+
+  /* Ink for text sitting on a filled badge. */
+  --color-badge-ink: #0a1c34;
+
+  /* The walker on the live map, its trail and the current position. */
+  --color-player: #ff6a52;
+  --color-trail: var(--color-player);
+  --color-frontier: #e10096;
+
+  --color-unk: #ffd24d;
+  /* The goal's marks and text. */
+  --color-target: #ffd700;
+  --color-target-ink: var(--color-target);
+  --color-other-room: #7a8390;
+}
+
+/* Chart series in fixed order: Okabe and Ito's colour-vision-deficiency palette, black left
+   out; the fourth and seventh sit under 3:1 against `panel`, so a chart names its lines.
+   Plain properties, since Tailwind emits a theme colour only where a utility uses it. */
+:root {
+  --color-series-1: #e69f00;
+  --color-series-2: #56b4e9;
+  --color-series-3: #009e73;
+  --color-series-4: #d55e00;
+  --color-series-5: #cc79a7;
+  --color-series-6: #f0e442;
+  --color-series-7: #0072b2;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  background: var(--color-ground);
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+}
+
+b,
+strong {
+  font-weight: 600;
+}
+
+/* The episode page is a fixed viewport: a topbar, a stage and sidebar that scroll on their
+   own, and a playbar pinned under them. Every other page scrolls normally. */
+body:has(.shell) {
+  overflow: hidden;
+}
+
+/* The episode log is drawn on white, in the supplementary page's colours: paper, grey ink and
+   hairline rules, its blue for links, its red for the trail and the current position, and its
+   three tool colours (interaction red, memory purple, perception teal). The tokens are
+   overridden on the shell, and on `.paper` for the episode index and the log's loading and
+   error pages. Text colours hold at least 4.5:1 on white; the map canvas keeps its own palette. */
+body:has(.shell),
+body:has(.paper) {
+  background: #ffffff;
+}
+
+.shell,
+.paper {
+  --color-ground: #ffffff;
+  --color-panel: #ffffff;
+  --color-raised: #f4f5f6;
+  --color-border: #c8cace;
+  --color-rule: #dcdee1;
+  --color-ink: #40434a;
+  --color-dim: #565a62;
+  --color-muted: #6c7480;
+  --color-faintest: #8a94a3;
+  --color-track: #e3e6ea;
+
+  --color-step: #367dbd;
+  --color-link: #367dbd;
+  --color-free: #2e7d32;
+  --color-declined: #c62828;
+
+  --color-act-look: #12838a;
+  --color-act-identify: #7553b8;
+  --color-act-move: #eb3c14;
+  --color-act-guess: #2e7d32;
+  --color-act-conclude: #8a6d00;
+  --color-act-declined: #8a94a3;
+
+  --color-badge-ink: #ffffff;
+
+  --color-player: #eb3c14;
+  --color-trail: #eb3c14;
+  --color-frontier: #e10096;
+
+  --color-unk: #a86400;
+  --color-target: #f2c744;
+  --color-target-ink: #8a6d00;
+  --color-other-room: #8a94a3;
+
+  background: var(--color-ground);
+  color: var(--color-ink);
+}
+
+/* The episode index, a table read at a glance, in stronger ink than the log: near-black text,
+   greys of at least 5:1, darker rules, and status colours of at least 6.5:1. */
+.paper.index {
+  --color-border: #9aa0a8;
+  --color-rule: #c8cace;
+  --color-ink: #1d1f23;
+  --color-dim: #33363c;
+  --color-muted: #4b525c;
+  --color-faintest: #646c78;
+
+  --color-step: #1f5a92;
+  --color-link: #1f5a92;
+  --color-free: #1f6a2a;
+  --color-declined: #a82020;
+}
+
+/* The dashboard's components, written in the tokens above rather than their own hexes: the
+   card, the title a card opens with, and the text button with the joined row a set of modes is
+   drawn as. */
+
+.card {
+  background: var(--color-panel);
+  border: 1px solid var(--color-rule);
+}
+
+.ct {
+  font-size: var(--text-tiny);
+  color: var(--color-muted);
+}
+
+/* The page's text button: mono 600 in link blue, underlined at 35% so it reads as a link; the
+   chosen one is ink with no underline. */
+.tb-btn {
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--color-link);
+  text-decoration: underline 1px color-mix(in srgb, var(--color-link) 35%, transparent);
+  text-underline-offset: 4px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tb-btn:hover {
+  text-decoration-color: currentColor;
+}
+
+.tb-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.tb-btn.active,
+.tb-btn.active:hover {
+  color: var(--color-ink);
+  text-decoration: none;
+}
+
+/* The page's small bordered button: a rule, no radius, extra-small type. */
+.tb-btn.boxed {
+  font-size: var(--text-tiny);
+  padding: 0 8px;
+  border: 1px solid var(--color-rule);
+  color: var(--color-ink);
+  text-decoration: none;
+}
+
+.tb-btn.boxed:hover,
+.tb-btn.boxed.active {
+  border-color: var(--color-ink);
+}
+
+/* A method's badge, launch button and play title read `--episode-type-colour`, which `methodStyle` in
+   `@/lib/methods` sets on the element. */
+.episode-play-title {
+  color: var(--episode-type-colour);
+}
+
+/* The live page's launch and stop, as the supplementary page draws its play control: an
+   outlined box in the trail red around the mark and its word. Greyed out while it cannot act. */
+/* A native dropdown drawn square like the text fields beside it: the browser's own rounded
+   control is turned off and a chevron in the muted ink stands in for its arrow. */
+select {
+  appearance: none;
+  border-radius: 0;
+  padding-right: 26px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%236c7480' stroke-width='1.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 9px center;
+  background-size: 10px 6px;
+}
+
+.run-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1.8px solid currentColor;
+  color: var(--color-trail);
+  background: none;
+  padding: 4px 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.run-box:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-trail) 10%, transparent);
+}
+
+.run-box:disabled {
+  color: var(--color-border);
+  cursor: default;
+}
+
+.method-play {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1.5px solid var(--episode-type-colour);
+  color: var(--episode-type-colour);
+  padding: 3.5px 10px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.method-play:hover {
+  background: color-mix(in srgb, var(--episode-type-colour) 16%, transparent);
+}
+
+.method-play:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+.episode-type-badge {
+  display: inline-block;
+  border: 1px solid var(--episode-type-colour);
+  color: var(--episode-type-colour);
+  padding: 0 6px;
+  font-size: var(--text-micro);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tb-btn:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--color-act-move);
+  outline-offset: 2px;
+}
+
+/* The timeline, as the page's Example draws it. Above the track, the play box and each task's
+   number, link blue and the current one trail red. The track: one column per position, a square
+   `--s` wide per tool call in its kind's colour, grey once past the scrubbed position, a task's
+   positions grouped. Under it, the position and the metres walked, then the key. A box is the
+   page's hand-drawn square, an SVG mask over the trail red. */
+.timeline-bar {
+  --tl-box: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'%3E%3Cpath d='M3.4 2.8Q17 2.4 31.1 2.9Q31.5 17 31.2 31.2Q17 31.6 2.9 31.1Q2.6 17 3 2.7L4.4 2.9' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  font-family: var(--font-page-sans);
+}
+
+.tl-cap {
+  margin-bottom: 3px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--color-ink);
+}
+
+.tl-tasks {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tl-box {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-trail);
+  font: 600 22px/1 var(--font-page-sans);
+  cursor: pointer;
+}
+
+.tl-box::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: currentColor;
+  -webkit-mask: var(--tl-box) center / 100% 100% no-repeat;
+  mask: var(--tl-box) center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+.tl-box:hover {
+  color: #c4461a;
+}
+
+.tl-box:disabled {
+  color: var(--color-border);
+  cursor: default;
+}
+
+.tl-box svg {
+  display: block;
+  width: 12px;
+  height: 14px;
+  overflow: visible;
+}
+
+.tl-box .hd {
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.tl-box .hd[fill="none"] {
+  fill: none;
+  stroke-width: 3;
+}
+
+.tl-ticks {
+  position: relative;
+  flex: 1;
+  align-self: stretch;
+}
+
+.tl-tick {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 0 1px;
+  border: 0;
+  background: none;
+  font: 400 16px/1 var(--font-serif);
+  color: var(--color-link);
+  text-decoration: underline 1px color-mix(in srgb, var(--color-link) 35%, transparent);
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.tl-tick:hover {
+  text-decoration-color: var(--color-link);
+}
+
+.tl-star {
+  display: inline-block;
+  margin-left: 3px;
+  font-size: 14px;
+  color: var(--color-target);
+}
+
+.tl-tick.now {
+  font-weight: 600;
+  color: var(--color-trail);
+  text-decoration: none;
+  cursor: default;
+}
+
+.tl-bar {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.tl-bar > .tl-box {
+  margin-bottom: calc(var(--s, 9px) / 2 - 15px);
+}
+
+.tl-track {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+
+.tl-track:focus-visible {
+  outline: 2px solid var(--color-act-move);
+  outline-offset: 4px;
+}
+
+.tl-run {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  gap: var(--g, 2px);
+}
+
+.tl-cell {
+  display: flex;
+  flex: none;
+  flex-direction: column-reverse;
+  gap: var(--g, 2px);
+  cursor: pointer;
+}
+
+.tl-cell i {
+  display: block;
+  flex: none;
+  width: var(--s, 9px);
+  height: var(--s, 9px);
+  background: var(--c);
+  transition: background 0.3s;
+}
+
+.tl-cell.todo i {
+  background: #e6e7ea;
+}
+
+.tl-under {
+  display: flex;
+  justify-content: space-between;
+  margin: 5px 42px 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-faintest);
+}
+
+.tl-under b {
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.tl-key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 14px;
+  margin: 2px 42px 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--color-faintest);
+}
+
+.tl-key > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.tl-key i {
+  display: block;
+  width: 9px;
+  height: 9px;
+  background: var(--c);
+}
+
+/* The task card, as the page's Example draws it: the number and the goal in the serif, its kind
+   muted under it, then the description or the goal picture. In the list, the number of the task
+   in play is the trail red and the others muted; a closed task adds the frame it finished on. */
+button.task-card {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+button.task-card:disabled {
+  cursor: default;
+}
+
+button.task-card .tn {
+  color: var(--color-faintest);
+}
+
+button.task-card.now .tn {
+  color: var(--color-trail);
+}
+
+.task-card .finish {
+  max-width: 100%;
+  max-height: none;
+  width: 100%;
+}
+
+.task-card h3 {
+  margin: 0;
+  font: 600 16px/1.2 var(--font-serif);
+  color: var(--color-ink);
+}
+
+.task-card .tn {
+  color: var(--color-trail);
+}
+
+.task-card .kind {
+  font: 400 14.4px/1.65 var(--font-page-sans);
+  color: var(--color-faintest);
+}
+
+.task-card .ask {
+  margin: 8px 0 0;
+  font: 400 14.4px/1.45 var(--font-page-sans);
+  color: var(--color-ink);
+}
+
+.task-card .ask::first-letter {
+  text-transform: uppercase;
+}
+
+.task-card img {
+  display: block;
+  max-width: 180px;
+  max-height: 150px;
+  margin-top: 8px;
+}
+
+.task-card .badge {
+  margin-top: 4px;
+}
+
+/* The play and replay dashboards share one frame: a topbar and a stage and sidebar that scroll
+   on their own. `.shell` pins the viewport; `body:has(.shell)` above stops the page itself from
+   scrolling. */
+
+.topbar {
+  /* Its own stacking context, above the stage: the panels the controls open -- the model
+     parameters, each combobox list -- are drawn from here, and the stage's overlays sit later
+     in the document. */
+  position: relative;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  align-items: stretch;
+  gap: 10px;
+  border-bottom: 1px solid var(--color-rule);
+  background: var(--color-panel);
+  padding: 8px 16px;
+}
+
+/* The page's title, set like the episode index's heading: the page's serif at its section
+   heading size. */
+.topbar h1 {
+  white-space: nowrap;
+  font-family: var(--font-serif);
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.alertbar {
+  flex-shrink: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-declined) 40%, transparent);
+  background: var(--color-panel);
+  padding: 6px 16px;
+  font-size: var(--text-tiny);
+  color: var(--color-declined);
+}
+
+/* The timeline under the topbar, and the columns under it: task, camera, map, tool calls. Each
+   column is a heading over a body that scrolls on its own. The map stops growing at 640px, and
+   the tool calls take what is left. */
+
+.timeline {
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--color-rule);
+  padding: 10px 16px 14px;
+}
+
+.columns {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  grid-template-columns: 230px 220px minmax(0, 640px) minmax(320px, 1fr);
+  gap: 0 28px;
+  padding: 14px 16px 0;
+}
+
+.col {
+  display: flex;
+  min-height: 0;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.col > .body {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  padding-bottom: 12px;
+}
+
+/* A column heading: the trail colour, 600, a plain underline under it. */
+.colh {
+  display: flex;
+  flex-shrink: 0;
+  align-items: baseline;
+  gap: 12px;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-trail);
+}
+
+.colh > span:first-child {
+  border-bottom: 1.5px solid var(--color-trail);
+  padding-bottom: 2px;
+}
+
+/* The goal card's badge: a star, muted until the subtask is solved, then ink with a gold star. */
+.badge {
+  margin: 0;
+  font-size: var(--text-tiny);
+  color: var(--color-muted);
+}
+
+.badge::before {
+  content: "\2605";
+  margin-right: 6px;
+  font-size: 1.35em;
+  line-height: 1;
+  vertical-align: -0.12em;
+  color: var(--color-ink);
+}
+
+.badge.ok {
+  color: var(--color-ink);
+}
+
+.badge.ok::before {
+  color: var(--color-target);
+}
+
+/* A tool call: a box in its kind's colour, headed by a square of the same colour. */
+.tool {
+  min-width: 0;
+  border: 1px solid var(--c);
+}
+
+.tool-mark {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 9px;
+  height: 9px;
+  background: var(--c);
+}
+
+/* The tooltip: a solid fill, no outline. */
+.tip {
+  background: var(--color-ink);
+  color: var(--color-ground);
+}

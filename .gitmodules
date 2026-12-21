@@ -1,0 +1,6 @@
+[submodule "baselines/msgnav/MSGNav"]
+	path = baselines/msgnav/MSGNav
+	url = https://github.com/ylwhxht/MSGNav.git
+[submodule "baselines/mem3d/3D-Mem"]
+	path = baselines/mem3d/3D-Mem
+	url = https://github.com/UMass-Embodied-AGI/3D-Mem.git

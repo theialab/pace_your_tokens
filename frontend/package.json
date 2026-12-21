@@ -1,0 +1,42 @@
+{
+  "name": "pacednav-frontend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.9.0"
+  },
+  "scripts": {
+    "postinstall": "node scripts/copy-a11-wasm.mjs && node scripts/patch-a11.mjs",
+    "predev": "node scripts/copy-a11-wasm.mjs && node scripts/patch-a11.mjs",
+    "prebuild": "node scripts/copy-a11-wasm.mjs && node scripts/patch-a11.mjs",
+    "dev": "next dev -p 3011",
+    "build": "next build",
+    "start": "next start -p 3011",
+    "lint": "next lint",
+    "typecheck": "tsc --noEmit",
+    "audit:rsc": "npm audit --audit-level=high",
+    "export": "node scripts/build-standalone.mjs"
+  },
+  "dependencies": {
+    "a11": "npm:@curiositystack/a11@0.10.1",
+    "next": "^16.4.6",
+    "react": "^19.2.3",
+    "react-dom": "^19.2.3"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.1.13",
+    "@types/node": "^24.6.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "esbuild": "^0.25.0",
+    "tailwindcss": "^4.1.13",
+    "typescript": "^5.9.2"
+  },
+  "overrides": {
+    "react": "^19.2.3",
+    "react-dom": "^19.2.3",
+    "react-server-dom-webpack": "^19.2.3",
+    "react-server-dom-turbopack": "^19.2.3"
+  }
+}

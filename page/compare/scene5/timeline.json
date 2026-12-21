@@ -1,0 +1,442 @@
+{
+ "speed": 32.0,
+ "tasks": 9,
+ "agents": {
+  "1": {
+   "tasks": [
+    {
+     "t": 0.0,
+     "k": 1,
+     "n": 9,
+     "goal": "nightstand",
+     "how": "category",
+     "desc": null,
+     "found": 0
+    },
+    {
+     "t": 6.748,
+     "k": 2,
+     "n": 9,
+     "goal": "mirror",
+     "how": "category",
+     "desc": null,
+     "found": 0
+    },
+    {
+     "t": 10.889,
+     "k": 3,
+     "n": 9,
+     "goal": "mirror",
+     "how": "image",
+     "desc": null,
+     "found": 1
+    },
+    {
+     "t": 11.644,
+     "k": 4,
+     "n": 9,
+     "goal": "nightstand",
+     "how": "image",
+     "desc": null,
+     "found": 2
+    },
+    {
+     "t": 33.371,
+     "k": 5,
+     "n": 9,
+     "goal": "nightstand",
+     "how": "description",
+     "desc": "nightstand with a lamp on it. it is located to the right of the bed and below the pillow.",
+     "found": 2
+    },
+    {
+     "t": 53.209,
+     "k": 6,
+     "n": 9,
+     "goal": "nightstand",
+     "how": "image",
+     "desc": null,
+     "found": 2
+    },
+    {
+     "t": 60.818,
+     "k": 7,
+     "n": 9,
+     "goal": "nightstand",
+     "how": "description",
+     "desc": "nightstand that has a lamp on it. the nightstand is located next to the bed and there is a pillow on the bed as well. look for the bedside lamp on the nightstand to identify it.",
+     "found": 3
+    },
+    {
+     "t": 61.545,
+     "k": 8,
+     "n": 9,
+     "goal": "nightstand",
+     "how": "description",
+     "desc": "nightstand with a lamp on it. it is located to the right of the bed and below the pillow.",
+     "found": 4
+    },
+    {
+     "t": 74.905,
+     "k": 9,
+     "n": 9,
+     "goal": "mirror",
+     "how": "description",
+     "desc": "mirror in a log cabin. the mirror is located near a shelf.",
+     "found": 4
+    }
+   ],
+   "done": 77.472,
+   "found_total": 4
+  },
+  "2": {
+   "tasks": [
+    {
+     "t": 0.0,
+     "k": 1,
+     "n": 9,
+     "goal": "nightstand",
+     "how": "category",
+     "desc": null,
+     "found": 0
+    },
+    {
+     "t": 8.52,
+     "k": 2,
+     "n": 9,
+     "goal": "mirror",
+     "how": "category",
+     "desc": null,
+     "found": 0
+    },
+    {
+     "t": 11.911,
+     "k": 3,
+     "n": 9,
+     "goal": "mirror",
+     "how": "image",
+     "desc": null,
+     "found": 1
+    },
+    {
+     "t": 13.262,
+     "k": 4,
+     "n": 9,
+     "goal": "nightstand",
+     "how": "image",
+     "desc": null,
+     "found": 2
+    },
+    {
+     "t": 22.06,
+     "k": 5,
+     "n": 9,
+     "goal": "nightstand",
+     "how": "description",
+     "desc": "nightstand with a lamp on it. it is located to the right of the bed and below the pillow.",
+     "found": 3
+    },
+    {
+     "t": 30.216,
+     "k": 6,
+     "n": 9,
+     "goal": "nightstand",
+     "how": "image",
+     "desc": null,
+     "found": 3
+    },
+    {
+     "t": 38.487,
+     "k": 7,
+     "n": 9,
+     "goal": "nightstand",
+     "how": "description",
+     "desc": "nightstand that has a lamp on it. the nightstand is located next to the bed and there is a pillow on the bed as well. look for the bedside lamp on the nightstand to identify it.",
+     "found": 4
+    },
+    {
+     "t": 39.909,
+     "k": 8,
+     "n": 9,
+     "goal": "nightstand",
+     "how": "description",
+     "desc": "nightstand with a lamp on it. it is located to the right of the bed and below the pillow.",
+     "found": 5
+    },
+    {
+     "t": 47.945,
+     "k": 9,
+     "n": 9,
+     "goal": "mirror",
+     "how": "description",
+     "desc": "mirror in a log cabin. the mirror is located near a shelf.",
+     "found": 5
+    }
+   ],
+   "done": 55.773,
+   "found_total": 5
+  },
+  "3": {
+   "tasks": [
+    {
+     "t": 0.0,
+     "k": 1,
+     "n": 9,
+     "goal": "nightstand",
+     "how": "category",
+     "desc": null,
+     "found": 0
+    },
+    {
+     "t": 27.996,
+     "k": 2,
+     "n": 9,
+     "goal": "mirror",
+     "how": "category",
+     "desc": null,
+     "found": 0
+    },
+    {
+     "t": 51.491,
+     "k": 3,
+     "n": 9,
+     "goal": "mirror",
+     "how": "image",
+     "desc": null,
+     "found": 1
+    },
+    {
+     "t": 52.618,
+     "k": 4,
+     "n": 9,
+     "goal": "nightstand",
+     "how": "image",
+     "desc": null,
+     "found": 2
+    },
+    {
+     "t": 85.837,
+     "k": 5,
+     "n": 9,
+     "goal": "nightstand",
+     "how": "description",
+     "desc": "nightstand with a lamp on it. it is located to the right of the bed and below the pillow.",
+     "found": 3
+    },
+    {
+     "t": 117.927,
+     "k": 6,
+     "n": 9,
+     "goal": "nightstand",
+     "how": "image",
+     "desc": null,
+     "found": 3
+    },
+    {
+     "t": 151.604,
+     "k": 7,
+     "n": 9,
+     "goal": "nightstand",
+     "how": "description",
+     "desc": "nightstand that has a lamp on it. the nightstand is located next to the bed and there is a pillow on the bed as well. look for the bedside lamp on the nightstand to identify it.",
+     "found": 4
+    },
+    {
+     "t": 152.194,
+     "k": 8,
+     "n": 9,
+     "goal": "nightstand",
+     "how": "description",
+     "desc": "nightstand with a lamp on it. it is located to the right of the bed and below the pillow.",
+     "found": 5
+    },
+    {
+     "t": 152.794,
+     "k": 9,
+     "n": 9,
+     "goal": "mirror",
+     "how": "description",
+     "desc": "mirror in a log cabin. the mirror is located near a shelf.",
+     "found": 5
+    }
+   ],
+   "done": 160.399,
+   "found_total": 5
+  },
+  "4": {
+   "tasks": [
+    {
+     "t": 0.0,
+     "k": 1,
+     "n": 9,
+     "goal": "nightstand",
+     "how": "category",
+     "desc": null,
+     "found": 0
+    },
+    {
+     "t": 4.861,
+     "k": 2,
+     "n": 9,
+     "goal": "mirror",
+     "how": "category",
+     "desc": null,
+     "found": 0
+    },
+    {
+     "t": 7.007,
+     "k": 3,
+     "n": 9,
+     "goal": "mirror",
+     "how": "image",
+     "desc": null,
+     "found": 1
+    },
+    {
+     "t": 7.911,
+     "k": 4,
+     "n": 9,
+     "goal": "nightstand",
+     "how": "image",
+     "desc": null,
+     "found": 2
+    },
+    {
+     "t": 15.868,
+     "k": 5,
+     "n": 9,
+     "goal": "nightstand",
+     "how": "description",
+     "desc": "nightstand with a lamp on it. it is located to the right of the bed and below the pillow.",
+     "found": 3
+    },
+    {
+     "t": 24.879,
+     "k": 6,
+     "n": 9,
+     "goal": "nightstand",
+     "how": "image",
+     "desc": null,
+     "found": 3
+    },
+    {
+     "t": 28.951,
+     "k": 7,
+     "n": 9,
+     "goal": "nightstand",
+     "how": "description",
+     "desc": "nightstand that has a lamp on it. the nightstand is located next to the bed and there is a pillow on the bed as well. look for the bedside lamp on the nightstand to identify it.",
+     "found": 3
+    },
+    {
+     "t": 32.842,
+     "k": 8,
+     "n": 9,
+     "goal": "nightstand",
+     "how": "description",
+     "desc": "nightstand with a lamp on it. it is located to the right of the bed and below the pillow.",
+     "found": 4
+    },
+    {
+     "t": 40.997,
+     "k": 9,
+     "n": 9,
+     "goal": "mirror",
+     "how": "description",
+     "desc": "mirror in a log cabin. the mirror is located near a shelf.",
+     "found": 4
+    }
+   ],
+   "done": 43.546,
+   "found_total": 4
+  },
+  "5": {
+   "tasks": [
+    {
+     "t": 0.0,
+     "k": 1,
+     "n": 9,
+     "goal": "nightstand",
+     "how": "category",
+     "desc": null,
+     "found": 0
+    },
+    {
+     "t": 7.511,
+     "k": 2,
+     "n": 9,
+     "goal": "mirror",
+     "how": "category",
+     "desc": null,
+     "found": 0
+    },
+    {
+     "t": 11.091,
+     "k": 3,
+     "n": 9,
+     "goal": "mirror",
+     "how": "image",
+     "desc": null,
+     "found": 1
+    },
+    {
+     "t": 12.038,
+     "k": 4,
+     "n": 9,
+     "goal": "nightstand",
+     "how": "image",
+     "desc": null,
+     "found": 2
+    },
+    {
+     "t": 20.628,
+     "k": 5,
+     "n": 9,
+     "goal": "nightstand",
+     "how": "description",
+     "desc": "nightstand with a lamp on it. it is located to the right of the bed and below the pillow.",
+     "found": 3
+    },
+    {
+     "t": 26.565,
+     "k": 6,
+     "n": 9,
+     "goal": "nightstand",
+     "how": "image",
+     "desc": null,
+     "found": 3
+    },
+    {
+     "t": 31.21,
+     "k": 7,
+     "n": 9,
+     "goal": "nightstand",
+     "how": "description",
+     "desc": "nightstand that has a lamp on it. the nightstand is located next to the bed and there is a pillow on the bed as well. look for the bedside lamp on the nightstand to identify it.",
+     "found": 4
+    },
+    {
+     "t": 32.507,
+     "k": 8,
+     "n": 9,
+     "goal": "nightstand",
+     "how": "description",
+     "desc": "nightstand with a lamp on it. it is located to the right of the bed and below the pillow.",
+     "found": 5
+    },
+    {
+     "t": 44.359,
+     "k": 9,
+     "n": 9,
+     "goal": "mirror",
+     "how": "description",
+     "desc": "mirror in a log cabin. the mirror is located near a shelf.",
+     "found": 5
+    }
+   ],
+   "done": 56.579,
+   "found_total": 5
+  }
+ },
+ "video_end": 162.399
+}

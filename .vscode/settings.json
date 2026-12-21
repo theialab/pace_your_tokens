@@ -1,0 +1,32 @@
+{
+    "python-envs.defaultEnvManager": "ms-python.python:conda",
+    "python-envs.defaultPackageManager": "ms-python.python:conda",
+    "files.watcherExclude": {
+        "**/data/**": true,
+        "**/.venv/**": true,
+        "**/node_modules/**": true,
+        "**/frontend/.next/**": true,
+        "**/frontend/out/**": true,
+        "**/.node-env/**": true,
+        "**/.setup-tools/**": true,
+        "**/.pytest_cache/**": true,
+        "**/.ruff_cache/**": true,
+        "**/baselines/msgnav/MSGNav/**": true
+    },
+    "search.exclude": {
+        "**/data/**": true,
+        "**/.venv/**": true,
+        "**/node_modules/**": true,
+        "**/frontend/.next/**": true,
+        "**/frontend/out/**": true,
+        "**/.node-env/**": true,
+        "**/.setup-tools/**": true,
+        "**/baselines/msgnav/MSGNav/**": true
+    },
+    "python.analysis.exclude": [
+        "data/**",
+        ".venv/**",
+        "frontend/**",
+        "baselines/msgnav/MSGNav/**"
+    ]
+}

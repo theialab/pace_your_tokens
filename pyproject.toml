@@ -1,0 +1,51 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pacednav"
+version = "0.2.0"
+description = "An A11 agent that searches HM3D houses for GOAT-Bench goals over a semantic map"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+dependencies = [
+    # `codex`, the default provider, drives the separately installed Codex CLI.
+    "a11-kit[codex,llm]==0.10.1",
+    "filelock>=3.16",
+    "jinja2>=3.1",
+    "numpy",
+    "open-clip-torch>=2.24",
+    "pydantic>=2.9",
+]
+
+[project.optional-dependencies]
+# Sensor projection, area construction, image encoding, and simulated navigation.
+live = ["habitat-sim==0.3.3", "imageio-ffmpeg", "numpy", "pillow", "scipy", "shapely"]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.24",
+]
+
+[tool.setuptools.packages.find]
+include = ["agent*", "baselines*"]
+
+[tool.setuptools.package-data]
+agent = ["actions/*.md", "mapping/*.cpp"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --strict-markers --strict-config"
+asyncio_mode = "auto"
+markers = [
+    "corpus: reads every episode under the data root, so it needs one and runs long",
+]
+
+[tool.black]
+line-length = 80
+target-version = ["py311"]
+preview = true
+enable-unstable-feature = ["string_processing"]
+
+[tool.pyright]
+reportPrivateImportUsage = "none"
